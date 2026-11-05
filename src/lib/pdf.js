@@ -367,20 +367,35 @@ export async function generateProposta(data) {
   const grupos = data.tipoProposta === 'insumos_equipamentos'
     ? [['Insumos', 'Total insumos:', produtos.filter(p => p.grupo !== 'equipamento')], ['Equipamentos', 'Total equipamentos:', produtos.filter(p => p.grupo === 'equipamento')]].filter(g => g[2].length > 0)
     : [[null, null, produtos]]
+  const desc = data.desconto || {}
+  const temDesconto = desc.valor > 0
   grupos.forEach(([titulo, totalLabel, lista]) => {
     if (lista.length === 0) return
     if (y + produtosTableHeight(lista, data) > 270) {
       footer(doc); doc.addPage(); header(doc, logo); addWatermark(doc, logo); y = 36
     }
-    y = produtosTable(doc, y, lista, data, titulo && 'Valores e sugestão do pedido - ' + titulo, totalLabel)
+    y = produtosTable(doc, y, lista, data, titulo && 'Valores e sugestão do pedido - ' + titulo, temDesconto && grupos.length === 1 ? 'Subtotal:' : totalLabel)
   })
   if (grupos.length > 1 && data.showTotal !== false) {
     if (y + 10 > 270) { footer(doc); doc.addPage(); header(doc, logo); addWatermark(doc, logo); y = 36 }
     const totalGeral = produtos.reduce((s, it) => s + (it.qty || 1) * (it.preco || it.price || 0), 0)
     doc.setFillColor(...AZUL); doc.rect(M, y, W - M * 2, 7, 'F')
     doc.setFontSize(9); doc.setFont('helvetica', 'bold'); doc.setTextColor(255, 255, 255)
-    doc.text('Total geral do pedido:', M + 2, y + 4.5)
+    doc.text(temDesconto ? 'Subtotal geral:' : 'Total geral do pedido:', M + 2, y + 4.5)
     doc.text(fmtBRL(totalGeral), W - M - 2, y + 4.5, { align: 'right' }); y += 10
+  }
+  if (temDesconto) {
+    if (y + 17 > 270) { footer(doc); doc.addPage(); header(doc, logo); addWatermark(doc, logo); y = 36 }
+    const subtotal = produtos.reduce((s, it) => s + (it.qty || 1) * (it.preco || it.price || 0), 0)
+    const rotulo = desc.tipo === 'percent' ? 'Desconto (' + String(desc.input).replace('.', ',') + '%):' : 'Desconto:'
+    doc.setFillColor(230, 236, 245); doc.rect(M, y, W - M * 2, 7, 'F')
+    doc.setFontSize(9); doc.setFont('helvetica', 'bold'); doc.setTextColor(...AZUL)
+    doc.text(rotulo, M + 2, y + 4.5)
+    doc.text('- ' + fmtBRL(desc.valor), W - M - 2, y + 4.5, { align: 'right' }); y += 8
+    doc.setFillColor(...AZUL); doc.rect(M, y, W - M * 2, 7, 'F')
+    doc.setTextColor(255, 255, 255)
+    doc.text('Total com desconto:', M + 2, y + 4.5)
+    doc.text(fmtBRL(Math.max(0, subtotal - desc.valor)), W - M - 2, y + 4.5, { align: 'right' }); y += 10
   }
 
   // Tabela comodato (Suportes a serem instalados sem custo), em seguida

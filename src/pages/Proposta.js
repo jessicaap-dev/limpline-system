@@ -120,6 +120,11 @@ useEffect(() => {
 
 const items = [...Object.values(produtosSelected), ...Object.values(equipSelected), ...customProducts]
 const total = items.reduce((s, it) => s + it.qty * (it.price || 0), 0)
+const [descontoTipo, setDescontoTipo] = useState('percent')
+const [descontoInput, setDescontoInput] = useState('')
+const descontoNum = parseFloat(String(descontoInput).replace(',', '.')) || 0
+const descontoValor = Math.min(total, Math.max(0, descontoTipo === 'percent' ? total * Math.min(descontoNum, 100) / 100 : descontoNum))
+const totalFinal = total - descontoValor
 
 async function buscarCNPJ(cnpj) {
 const num = cnpj.replace(/[^0-9]/g, '')
@@ -180,7 +185,8 @@ try {
 const comodatoFinal = tipoProposta === 'comodato' ? comodato : []
   const usaPedidoMinimo = tipoProposta === 'comodato' && cliente.incluirContrato && cliente.incluirPedidoMinimo
   const itensPdf = tipoProposta === 'insumos_equipamentos' ? [...Object.values(produtosSelected), ...customProducts, ...Object.values(equipSelected).map(e => ({ ...e, grupo: 'equipamento' }))] : items
-  const data = { ...cliente, testemunhas, respLimpline, comodato: comodatoFinal, produtos: itensPdf, vendedora: user.name, genero: user.genero, showTotal, tipoProposta, incluirPedidoMinimo: usaPedidoMinimo, pedidoMinimoItens: usaPedidoMinimo ? pedidoMinimoItens : [] }
+  const desconto = descontoValor > 0 ? { tipo: descontoTipo, input: descontoNum, valor: descontoValor } : null
+  const data = { ...cliente, desconto, testemunhas, respLimpline, comodato: comodatoFinal, produtos: itensPdf, vendedora: user.name, genero: user.genero, showTotal, tipoProposta, incluirPedidoMinimo: usaPedidoMinimo, pedidoMinimoItens: usaPedidoMinimo ? pedidoMinimoItens : [] }
 const fn = await generateProposta(data)
 try {
 const { error: insertError } = await supabase.from('historico').insert({
@@ -190,7 +196,7 @@ email: user.email,
 cliente_nome: cliente.nome || cliente.empresa,
 cliente_empresa: cliente.empresa || '',
 cliente_cnpj: cliente.cnpj || '',
-total_valor: total,
+total_valor: totalFinal,
 qtd_itens: items.length,
 created_at: new Date().toISOString()
 })
@@ -571,6 +577,28 @@ style={{ flex: 1, padding: '3px 6px', borderRadius: 6, border: '0.5px solid #D0D
 ))}
 
 {items.length === 0 && <div style={{ color: '#888', fontSize: 13, marginBottom: '1rem' }}>Nenhum produto adicionado.</div>}
+
+{items.length > 0 && (
+<div style={{ background: '#F4F6FB', borderRadius: 12, padding: '1rem 1.25rem', marginBottom: '1rem' }}>
+<div style={{ fontSize: 13, fontWeight: 600, color: '#1A3A6B', marginBottom: 8 }}>Desconto</div>
+<div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+{[['percent', '% Desconto'], ['valor', 'R$ Desconto']].map(([v, l]) => (
+<button key={v} onClick={() => { setDescontoTipo(v); setDescontoInput('') }}
+style={{ padding: '7px 14px', borderRadius: 8, border: '1.5px solid ' + (descontoTipo === v ? '#1A3A6B' : '#D0D8EC'), background: descontoTipo === v ? '#1A3A6B' : '#fff', color: descontoTipo === v ? '#fff' : '#555', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>{l}</button>
+))}
+<input type="number" min="0" step="0.01" value={descontoInput} onChange={e => setDescontoInput(e.target.value)}
+placeholder={descontoTipo === 'percent' ? 'Ex.: 10' : 'Ex.: 150,00'}
+style={{ width: 110, padding: '7px 10px', borderRadius: 8, border: '0.5px solid #D0D8EC', fontSize: 13 }} />
+<span style={{ fontSize: 13, color: '#666' }}>{descontoTipo === 'percent' ? '%' : 'R$'}</span>
+{descontoInput !== '' && <button onClick={() => setDescontoInput('')} style={{ background: 'none', border: 'none', color: '#A32D2D', fontSize: 12, cursor: 'pointer' }}>Remover</button>}
+</div>
+{descontoValor > 0 && (
+<div style={{ marginTop: 10, fontSize: 13, color: '#444' }}>
+Subtotal {fmtBRL(total)} − desconto {fmtBRL(descontoValor)} = <b style={{ color: '#1A3A6B', fontSize: 16 }}>{fmtBRL(totalFinal)}</b>
+</div>
+)}
+</div>
+)}
 
 {tipoProposta === 'comodato' && cliente.incluirContrato && cliente.incluirPedidoMinimo && pedidoMinimoItens.length > 0 && (
 <div style={{ background: '#FFFBF0', border: '0.5px solid #F0E0B0', borderRadius: 12, padding: '1rem 1.25rem', marginBottom: '1rem' }}>
