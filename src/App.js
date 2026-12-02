@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { Suspense, lazy } from 'react'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { AuthProvider, useAuth } from './lib/auth'
 import Login from './pages/Login'
@@ -6,6 +6,7 @@ import Proposta from './pages/Proposta'
 import Contrato from './pages/Contrato'
 import Painel from './pages/Painel'
 import AdminCatalogo from './pages/AdminCatalogo'
+const Simulador = lazy(() => import('./pages/Simulador'))
 
 function PrivateRoute({ children, adminOnly, blockUserIds }) {
   const { user } = useAuth()
@@ -23,6 +24,7 @@ function AppRoutes() {
       <Route path="/proposta" element={<PrivateRoute><Proposta /></PrivateRoute>} />
       <Route path="/contrato" element={<PrivateRoute><Contrato /></PrivateRoute>} />
       <Route path="/painel" element={<PrivateRoute adminOnly><Painel /></PrivateRoute>} />
+      <Route path="/simulador" element={<PrivateRoute><Suspense fallback={null}><Simulador /></Suspense></PrivateRoute>} />
       <Route path="/catalogo" element={<PrivateRoute adminOnly><AdminCatalogo /></PrivateRoute>} />
       {/* /estoque foi movido pro limpline-contatos — Estoque.js e a tabela
           ficam aqui só como backup, sem rota nem menu. */}

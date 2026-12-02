@@ -13,6 +13,7 @@ export default function Layout({ children, title }) {
   const navItems = [
     { path: '/proposta', label: '📄 Proposta', roles: ['admin', 'vendedora'] },
     { path: '/contrato', label: '📋 Contrato', roles: ['admin', 'vendedora'] },
+    { path: '/simulador', label: '🖼️ Simulador', roles: ['admin', 'vendedora'] },
     { path: '/painel', label: '📊 Painel', roles: ['admin'] },
     { path: '/catalogo', label: '🗂️ Catálogo', roles: ['admin'] },
   ].filter(item => item.roles.includes(user?.role))
