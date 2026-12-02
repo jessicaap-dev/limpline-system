@@ -3,25 +3,23 @@ import Layout from '../components/Layout'
 import { fetchEquipamentosSimulador } from '../lib/simulador/dados'
 import { carregarImagem, lerArquivoImagem, removerFundoBranco, recolorir, aparar, baixarCanvas, nomeSeguro } from '../lib/simulador/imagem'
 import { renderEquipamento, renderSlide, corPadrao, CORES_LOGO } from '../lib/simulador/compor'
+import { btn, rotulo, campo, Deslizante } from '../components/simulador/estilo'
+import Banheiro from '../components/simulador/Banheiro'
 
-const AZUL = '#1A3A6B'
-const btn = (ativo) => ({
-  minHeight: 44, padding: '10px 16px', borderRadius: 10, fontSize: 14, fontWeight: 600, cursor: 'pointer',
-  border: '1.5px solid ' + (ativo ? AZUL : '#D0D8EC'), background: ativo ? AZUL : '#fff', color: ativo ? '#fff' : '#333',
-})
-const rotulo = { fontSize: 12, color: '#666', display: 'block', marginBottom: 6 }
-const campo = { width: '100%', minHeight: 44, padding: '8px 12px', borderRadius: 10, border: '0.5px solid #D0D8EC', fontSize: 15, boxSizing: 'border-box' }
 const AJUSTE_PADRAO = { cor: 'auto', escala: 1, dx: 0, dy: 0 }
 
-function Deslizante({ label, value, min, max, step, onChange, fmt }) {
-  return (
-    <label style={{ display: 'block', marginBottom: 12 }}>
-      <span style={{ ...rotulo, display: 'flex', justifyContent: 'space-between' }}><span>{label}</span><span>{fmt(value)}</span></span>
-      <input type="range" min={min} max={max} step={step} value={value} onChange={e => onChange(parseFloat(e.target.value))}
-        style={{ width: '100%', height: 32, touchAction: 'pan-y' }} />
-    </label>
-  )
+// Em tela estreita (celular / tablet em pé) a imagem vem antes dos controles
+const CSS = `
+.sim-grade { display: flex; gap: 20px; flex-wrap: wrap; align-items: flex-start; }
+.sim-controles { flex: 1 1 280px; max-width: 380px; min-width: 260px; }
+.sim-previa { flex: 2 1 420px; min-width: 0; }
+@media (max-width: 820px) {
+  .sim-grade { flex-direction: column; align-items: stretch; }
+  .sim-previa { order: -1; flex-basis: auto; width: 100%; }
+  .sim-controles { max-width: none; min-width: 0; flex-basis: auto; }
 }
+.sim-grade button:disabled { opacity: .45; cursor: default; }
+`
 
 export default function Simulador() {
   const [equipamentos, setEquipamentos] = useState([])
@@ -36,6 +34,7 @@ export default function Simulador() {
   const [tirarFundo, setTirarFundo] = useState(true)
   const [ajustes, setAjustes] = useState({})
   const [erro, setErro] = useState('')
+  const [aba, setAba] = useState('logo')
   const previewRef = useRef(null)
 
   useEffect(() => {
@@ -57,15 +56,15 @@ export default function Simulador() {
     setEqAtivo(daLinha[0] ? daLinha[0].id : null)
   }, [daLinha])
 
-  // carrega as fotos dos aparelhos da linha
+  // carrega as fotos de todos os aparelhos (a troca de linha no banheiro precisa delas)
   useEffect(() => {
-    daLinha.forEach(eq => {
+    equipamentos.forEach(eq => {
       if (imagens[eq.id]) return
       carregarImagem(eq.imagem_url)
         .then(img => setImagens(m => ({ ...m, [eq.id]: img })))
         .catch(() => setErro('Não consegui abrir a foto de "' + eq.nome + '".'))
     })
-  }, [daLinha, imagens])
+  }, [equipamentos, imagens])
 
   const logos = useMemo(() => {
     if (!logoBruta) return null
@@ -106,16 +105,23 @@ export default function Simulador() {
 
   return (
     <Layout title="Simulador">
+      <style>{CSS}</style>
       <div style={{ display: 'flex', gap: 8, marginBottom: '1.25rem', flexWrap: 'wrap' }}>
-        <button style={btn(true)}>A. Logo no equipamento</button>
-        <button style={{ ...btn(false), opacity: 0.5, cursor: 'default' }} disabled>B. Banheiro (em breve)</button>
+        <button style={btn(aba === 'logo')} onClick={() => setAba('logo')}>A. Logo no equipamento</button>
+        <button style={btn(aba === 'banheiro')} onClick={() => setAba('banheiro')}>B. Banheiro</button>
       </div>
 
       {erro && <div style={{ background: '#FDECEA', color: '#A32D2D', borderRadius: 8, padding: '10px 14px', fontSize: 13, marginBottom: 12 }}>{erro}</div>}
 
       {carregando ? <div style={{ color: '#888' }}>Carregando equipamentos...</div> : (
-        <div style={{ display: 'flex', gap: 20, flexWrap: 'wrap', alignItems: 'flex-start' }}>
-          <div style={{ flex: '1 1 280px', maxWidth: 360, minWidth: 260 }}>
+        <div style={{ display: aba === 'banheiro' ? 'block' : 'none' }}>
+          <Banheiro equipamentos={equipamentos} imagens={imagens} logos={logos} ajustes={ajustes} ajustePadrao={AJUSTE_PADRAO}
+            linha={linha} linhas={linhas} setLinha={l => { setLinha(l); setTitulo(l.split(' ')[0]) }} cliente={cliente} onErro={setErro} />
+        </div>
+      )}
+      {!carregando && aba === 'logo' && (
+        <div className="sim-grade">
+          <div className="sim-controles">
             <label style={{ display: 'block', marginBottom: 14 }}>
               <span style={rotulo}>Cliente</span>
               <input style={campo} value={cliente} onChange={e => setCliente(e.target.value)} placeholder="Nome do cliente" />
@@ -177,7 +183,7 @@ export default function Simulador() {
             )}
           </div>
 
-          <div style={{ flex: '2 1 420px', minWidth: 0 }}>
+          <div className="sim-previa">
             <canvas ref={previewRef} style={{ width: '100%', height: 'auto', borderRadius: 12, display: 'block', background: '#eee' }} />
             {!logoBruta && <div style={{ fontSize: 13, color: '#888', marginTop: 8 }}>Escolha a logo do cliente para ver a simulação.</div>}
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 12 }}>
