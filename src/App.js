@@ -7,6 +7,7 @@ import Contrato from './pages/Contrato'
 import Painel from './pages/Painel'
 import AdminCatalogo from './pages/AdminCatalogo'
 const Simulador = lazy(() => import('./pages/Simulador'))
+const SimuladorAdmin = lazy(() => import('./pages/SimuladorAdmin'))
 
 function PrivateRoute({ children, adminOnly, blockUserIds }) {
   const { user } = useAuth()
@@ -24,6 +25,7 @@ function AppRoutes() {
       <Route path="/proposta" element={<PrivateRoute><Proposta /></PrivateRoute>} />
       <Route path="/contrato" element={<PrivateRoute><Contrato /></PrivateRoute>} />
       <Route path="/painel" element={<PrivateRoute adminOnly><Painel /></PrivateRoute>} />
+      <Route path="/simulador/admin" element={<PrivateRoute adminOnly><Suspense fallback={null}><SimuladorAdmin /></Suspense></PrivateRoute>} />
       <Route path="/simulador" element={<PrivateRoute><Suspense fallback={null}><Simulador /></Suspense></PrivateRoute>} />
       <Route path="/catalogo" element={<PrivateRoute adminOnly><AdminCatalogo /></PrivateRoute>} />
       {/* /estoque foi movido pro limpline-contatos — Estoque.js e a tabela

@@ -1,5 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import Layout from '../components/Layout'
+import { useNavigate } from 'react-router-dom'
+import { useAuth } from '../lib/auth'
 import { fetchEquipamentosSimulador } from '../lib/simulador/dados'
 import { carregarImagem, lerArquivoImagem, removerFundoBranco, recolorir, aparar, baixarCanvas, nomeSeguro } from '../lib/simulador/imagem'
 import { renderEquipamento, renderSlide, corPadrao, CORES_LOGO } from '../lib/simulador/compor'
@@ -35,6 +37,8 @@ export default function Simulador() {
   const [ajustes, setAjustes] = useState({})
   const [erro, setErro] = useState('')
   const [aba, setAba] = useState('logo')
+  const navigate = useNavigate()
+  const { user } = useAuth()
   const previewRef = useRef(null)
 
   useEffect(() => {
@@ -109,6 +113,7 @@ export default function Simulador() {
       <div style={{ display: 'flex', gap: 8, marginBottom: '1.25rem', flexWrap: 'wrap' }}>
         <button style={btn(aba === 'logo')} onClick={() => setAba('logo')}>A. Logo no equipamento</button>
         <button style={btn(aba === 'banheiro')} onClick={() => setAba('banheiro')}>B. Banheiro</button>
+        {user && user.role === 'admin' && <button style={{ ...btn(false), marginLeft: 'auto' }} onClick={() => navigate('/simulador/admin')}>⚙️ Equipamentos</button>}
       </div>
 
       {erro && <div style={{ background: '#FDECEA', color: '#A32D2D', borderRadius: 8, padding: '10px 14px', fontSize: 13, marginBottom: 12 }}>{erro}</div>}
