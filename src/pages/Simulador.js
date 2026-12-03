@@ -7,6 +7,7 @@ import { carregarImagem, lerArquivoImagem, removerFundoBranco, recolorir, aparar
 import { renderEquipamento, renderSlide, corPadrao, CORES_LOGO } from '../lib/simulador/compor'
 import { btn, rotulo, campo, Deslizante } from '../components/simulador/estilo'
 import Banheiro from '../components/simulador/Banheiro'
+import SalvarSimulacao from '../components/simulador/SalvarSimulacao'
 
 const AJUSTE_PADRAO = { cor: 'auto', escala: 1, dx: 0, dy: 0 }
 
@@ -116,22 +117,25 @@ export default function Simulador() {
         {user && user.role === 'admin' && <button style={{ ...btn(false), marginLeft: 'auto' }} onClick={() => navigate('/simulador/admin')}>⚙️ Equipamentos</button>}
       </div>
 
+      {!carregando && (
+        <label style={{ display: 'block', marginBottom: 14, maxWidth: 420 }}>
+          <span style={rotulo}>Cliente</span>
+          <input style={campo} value={cliente} onChange={e => setCliente(e.target.value)} placeholder="Nome do cliente" />
+        </label>
+      )}
+
       {erro && <div style={{ background: '#FDECEA', color: '#A32D2D', borderRadius: 8, padding: '10px 14px', fontSize: 13, marginBottom: 12 }}>{erro}</div>}
 
       {carregando ? <div style={{ color: '#888' }}>Carregando equipamentos...</div> : (
         <div style={{ display: aba === 'banheiro' ? 'block' : 'none' }}>
           <Banheiro equipamentos={equipamentos} imagens={imagens} logos={logos} ajustes={ajustes} ajustePadrao={AJUSTE_PADRAO}
-            linha={linha} linhas={linhas} setLinha={l => { setLinha(l); setTitulo(l.split(' ')[0]) }} cliente={cliente} onErro={setErro} />
+            linha={linha} linhas={linhas} setLinha={l => { setLinha(l); setTitulo(l.split(' ')[0]) }} cliente={cliente} onErro={setErro}
+            vendedora={user ? user.name : ''} />
         </div>
       )}
       {!carregando && aba === 'logo' && (
         <div className="sim-grade">
           <div className="sim-controles">
-            <label style={{ display: 'block', marginBottom: 14 }}>
-              <span style={rotulo}>Cliente</span>
-              <input style={campo} value={cliente} onChange={e => setCliente(e.target.value)} placeholder="Nome do cliente" />
-            </label>
-
             <label style={{ display: 'block', marginBottom: 14 }}>
               <span style={rotulo}>Linha</span>
               <select style={campo} value={linha} onChange={e => { setLinha(e.target.value); setTitulo(e.target.value.split(' ')[0]) }}>
@@ -199,6 +203,8 @@ export default function Simulador() {
                 </button>
               ))}
             </div>
+            <SalvarSimulacao obterCanvas={() => slide} tipo="logo" cliente={cliente} vendedora={user ? user.name : ''} desativado={!itens.length || !logos}
+              dados={{ linha, titulo, equipamentos: itens.map(it => it.eq.nome) }} />
           </div>
         </div>
       )}

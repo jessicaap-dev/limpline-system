@@ -7,6 +7,7 @@ import { fetchCatalogo, equipamentoParaProduto, produtoCatalogoParaProduto } fro
 import { buscarDadosCNPJ, MSG_CNPJ_FALHA } from '../lib/cnpj'
 import Layout from '../components/Layout'
 import Testemunhas, { useTestemunhas, useResponsavelLimpline, ResponsavelLimpline } from '../components/Testemunhas'
+import AnexarSimulacao from '../components/simulador/AnexarSimulacao'
 
 export default function Proposta() {
 const { user } = useAuth()
@@ -97,6 +98,7 @@ function removeCustomProduct(id) {
 setCustomProducts(c => c.filter(x => x.id !== id))
 }
 const [loading, setLoading] = useState(false)
+const [simsAnexadas, setSimsAnexadas] = useState([])
 const [showTotal, setShowTotal] = useState(true)
 const [success, setSuccess] = useState('')
 const [buscandoCNPJ, setBuscandoCNPJ] = useState(false)
@@ -186,7 +188,7 @@ const comodatoFinal = tipoProposta === 'comodato' ? comodato : []
   const usaPedidoMinimo = tipoProposta === 'comodato' && cliente.incluirContrato && cliente.incluirPedidoMinimo
   const itensPdf = tipoProposta === 'insumos_equipamentos' ? [...Object.values(produtosSelected), ...customProducts, ...Object.values(equipSelected).map(e => ({ ...e, grupo: 'equipamento' }))] : items
   const desconto = descontoValor > 0 ? { tipo: descontoTipo, input: descontoNum, valor: descontoValor } : null
-  const data = { ...cliente, desconto, testemunhas, respLimpline, comodato: comodatoFinal, produtos: itensPdf, vendedora: user.name, genero: user.genero, showTotal, tipoProposta, incluirPedidoMinimo: usaPedidoMinimo, pedidoMinimoItens: usaPedidoMinimo ? pedidoMinimoItens : [] }
+  const data = { ...cliente, desconto, testemunhas, respLimpline, comodato: comodatoFinal, produtos: itensPdf, vendedora: user.name, genero: user.genero, showTotal, tipoProposta, incluirPedidoMinimo: usaPedidoMinimo, pedidoMinimoItens: usaPedidoMinimo ? pedidoMinimoItens : [], simulacoes: simsAnexadas }
 const fn = await generateProposta(data)
 try {
 const { error: insertError } = await supabase.from('historico').insert({
@@ -615,6 +617,8 @@ Subtotal {fmtBRL(total)} − desconto {fmtBRL(descontoValor)} = <b style={{ colo
 </div>
 </div>
 )}
+
+<AnexarSimulacao anexadas={simsAnexadas} setAnexadas={setSimsAnexadas} user={user} cliente={cliente.empresa || cliente.nome} />
 
 {tipoProposta === 'comodato' && (
   <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, cursor: 'pointer', marginBottom: '1rem' }}>

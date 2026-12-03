@@ -3,13 +3,14 @@ import { lerArquivoImagem, aparar, baixarCanvas, nomeSeguro } from '../../lib/si
 import { renderEquipamento } from '../../lib/simulador/compor'
 import { cantosPadrao, quadDoItem, paraLocal, ajustarLuz, renderCena, avisosPapel, ehPapel } from '../../lib/simulador/banheiro'
 import { btn, rotulo, campo, caixa, aviso, Deslizante, BotaoArquivo } from './estilo'
+import SalvarSimulacao from './SalvarSimulacao'
 
 const PREVIA_MAX = 1200
 const VAZIO = { itens: [], marcas: {} }
 let seq = 0
 const novoId = () => 'i' + Date.now().toString(36) + (seq++)
 
-export default function Banheiro({ equipamentos, imagens, logos, ajustes, ajustePadrao, linha, linhas, setLinha, cliente, onErro, onFoto }) {
+export default function Banheiro({ equipamentos, imagens, logos, ajustes, ajustePadrao, linha, linhas, setLinha, cliente, onErro, onFoto, vendedora }) {
   const [foto, setFoto] = useState(null)
   const [estado, setEstado] = useState(VAZIO)
   const [sel, setSel] = useState(null)
@@ -386,6 +387,9 @@ export default function Banheiro({ equipamentos, imagens, logos, ajustes, ajuste
               <button style={btn(true)} disabled={!itens.length} onClick={() => exportar('image/png')}>Baixar PNG</button>
               <button style={btn(false)} disabled={!itens.length} onClick={() => exportar('image/jpeg')}>Baixar JPG</button>
             </div>
+            <SalvarSimulacao obterCanvas={() => renderCena(foto, itens, fontes, { escala: 1, malha: 16 })} tipo="banheiro" cliente={cliente}
+              vendedora={vendedora} desativado={!itens.length}
+              dados={{ linha, equipamentos: itens.map(it => (eqPorId[it.eqId] || {}).nome).filter(Boolean) }} />
           </>
         )}
       </div>

@@ -286,9 +286,55 @@ function contratoPages(doc, data, logo) {
   }
 }
 
+// Simulação do simulador -> JPG leve (máx. 1600px) para o PDF
+function carregarSimulacao(url) {
+  return new Promise(res => {
+    const img = new Image()
+    img.crossOrigin = 'anonymous'
+    img.onload = () => {
+      try {
+        const k = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight))
+        const c = document.createElement('canvas')
+        c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k)
+        const x = c.getContext('2d')
+        x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height)
+        x.drawImage(img, 0, 0, c.width, c.height)
+        res({ dataUrl: c.toDataURL('image/jpeg', 0.85), w: c.width, h: c.height })
+      } catch { res(null) }
+    }
+    img.onerror = () => res(null)
+    img.src = url
+  })
+}
+
+// Páginas extras: mesmo cabeçalho/rodapé, faixa amarela e as imagens (quantas couberem por página)
+function simulacaoPages(doc, logo, imagens) {
+  const topo = 50, fim = 270, larg = W - M * 2, gap = 8
+  let y = fim + 1
+  const novaPagina = () => {
+    doc.addPage(); header(doc, logo)
+    doc.setFillColor(...AMARELO)
+    doc.rect(0, 32, W, 11, 'F')
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(13); doc.setTextColor(...AZUL)
+    doc.text('SIMULAÇÃO DOS EQUIPAMENTOS', W / 2, 39.5, { align: 'center' })
+    y = topo
+  }
+  imagens.forEach(im => {
+    let iw = larg, ih = larg * im.h / im.w
+    if (ih > fim - topo) { ih = fim - topo; iw = ih * im.w / im.h }
+    if (y + ih > fim) { if (y !== fim + 1) footer(doc); novaPagina() }
+    try { doc.addImage(im.dataUrl, 'JPEG', (W - iw) / 2, y, iw, ih) } catch {}
+    y += ih + gap
+  })
+  if (imagens.length) footer(doc)
+}
+
 export async function generateProposta(data) {
   const doc = new jsPDF({ unit: 'mm', format: 'a4' })
   const logo = await loadLogo()
+  const sims = Array.isArray(data.simulacoes) && data.simulacoes.length
+    ? (await Promise.all(data.simulacoes.map(s => carregarSimulacao(s.imagem_url)))).filter(Boolean)
+    : []
 
   // PAGINA 1 - Proposta
   header(doc, logo)
@@ -438,6 +484,9 @@ export async function generateProposta(data) {
   }
 
   footer(doc)
+
+  // Simulação dos equipamentos (só quando anexada)
+  if (sims.length) simulacaoPages(doc, logo, sims)
 
   // Contrato (pagina separada)
   if (data.tipoProposta === 'comodato' && data.incluirContrato) {

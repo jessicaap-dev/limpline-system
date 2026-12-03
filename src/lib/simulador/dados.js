@@ -84,3 +84,43 @@ export async function salvarEquipamento(eq) {
   if (error) throw traduzir(error)
   return data
 }
+
+// ---- simulações salvas ----
+export async function salvarSimulacao({ canvas, tipo, cliente, vendedora, dados }) {
+  // reduz para no máx. 2000px e salva em JPG (arquivo leve; a imagem final não tem transparência)
+  const k = Math.min(1, 2000 / Math.max(canvas.width, canvas.height))
+  let c = canvas
+  if (k < 1) {
+    c = document.createElement('canvas')
+    c.width = Math.round(canvas.width * k); c.height = Math.round(canvas.height * k)
+    const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(canvas, 0, 0, c.width, c.height)
+  }
+  const imagem_url = await enviarImagem('simulacoes', c, 'image/jpeg', 0.88)
+  const { data, error } = await supabase.from('simulacoes').insert({
+    cliente_nome: (cliente || '').trim() || null, vendedora, tipo, imagem_url, dados: dados || null,
+  }).select().single()
+  if (error) throw traduzir(error)
+  return data
+}
+
+export async function fetchSimulacoes({ vendedora } = {}) {
+  let q = supabase.from('simulacoes').select('id, cliente_nome, vendedora, tipo, imagem_url, created_at')
+    .order('created_at', { ascending: false }).limit(40)
+  if (vendedora) q = q.eq('vendedora', vendedora)
+  const { data, error } = await q
+  if (error) throw traduzir(error)
+  return data || []
+}
+
+// Simulação escolhida no simulador para entrar na próxima proposta
+const CHAVE_ANEXO = 'limpline_sim_anexar'
+export function guardarParaProposta(sim) {
+  try { sessionStorage.setItem(CHAVE_ANEXO, JSON.stringify(sim)) } catch (e) { /* sem storage */ }
+}
+export function pegarParaProposta() {
+  try {
+    const v = JSON.parse(sessionStorage.getItem(CHAVE_ANEXO))
+    sessionStorage.removeItem(CHAVE_ANEXO)
+    return v
+  } catch (e) { return null }
+}
